@@ -151,7 +151,7 @@ void CloseGlobalVar(void)
 
     for(i = 0; i < NUM_IMAGES; i++)
     {
-        if (images[i] != NULL) SDL_FreeSurface(images[i]);
+        if (images[i] != NULL) SDL_DestroySurface(images[i]);
         images[i] = NULL;
     }
 
@@ -207,8 +207,8 @@ static SDL_Surface* LoadImageFromFile(const char *name)
         exit(1);
     }
 
-    SDL_SetColorKey(image, SDL_TRUE,
-        SDL_MapRGB(image->format, 0x80, 0x80, 0x80));
+    SDL_SetSurfaceColorKey(image, true,
+        SDL_MapSurfaceRGB(image, 0x80, 0x80, 0x80));
 
     return image;
 }

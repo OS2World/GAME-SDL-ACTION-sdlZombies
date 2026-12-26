@@ -1,10 +1,11 @@
 # makefile.os2 - GCC/EMX makefile for SdlZombies under ArcaOS
 #
-# Requires SDL2, SDL2_image, SDL2_mixer from ANPM/RPM.
+# Requires the SDL3 for OS/2 build tree (SDL3, SDL3_image, SDL3_mixer), see SDL3DIR.
 # Usage: make -f makefile.os2
 #        make -f makefile.os2 clean
 
 CC      = gcc
+SDL3DIR ?= ../../LIBs/LIB-SDL3
 
 # os2fix.h neutralizes legacy OS/2 memory-model keywords (_far, _near, _huge,
 # _FAR_).  The errno.h conflict is handled by src/errno.h: "-I src" (listed
@@ -16,12 +17,13 @@ OS2FIX = -include src/os2fix.h
 
 CFLAGS  = -Wall -O2 -Zomf -Zhigh-mem \
           -I $(SRCDIR) \
-          $(shell sdl2-config --cflags) \
+          -mstackrealign -I$(SDL3DIR)/sdl3/include \
+          -I$(SDL3DIR)/addons/image/include -I$(SDL3DIR)/addons/mixer/include \
           $(OS2FIX) \
           -DSRC_DIR=\"\"
 
 LDFLAGS = -Zomf -Zhigh-mem -Zmap -Zstack 0x10000
-LIBS    = C:/usr/lib/SDL2main.a $(shell sdl2-config --libs) -lSDL2_image C:/usr/lib/SDL2_mixer_dll.a
+LIBS    = $(SDL3DIR)/addons/out/sdl3img.a $(SDL3DIR)/addons/out/sdl3mix.a $(SDL3DIR)/package/out/sdl3.a
 
 SRCDIR  = src
 OBJS    = $(SRCDIR)/main.o    \
@@ -35,11 +37,15 @@ OBJS    = $(SRCDIR)/main.o    \
           $(SRCDIR)/level.o    \
           $(SRCDIR)/penguin.o  \
           $(SRCDIR)/zombies.o  \
-          $(SRCDIR)/hole.o
+          $(SRCDIR)/hole.o  \
+          $(SRCDIR)/sdl3_mixer_compat.o
 
 TARGET  = sdlzomb.exe
 
-all: $(TARGET)
+all: $(TARGET) dlls
+
+dlls:
+	cp $(SDL3DIR)/sdl3.dll $(SDL3DIR)/addons/sdl3img.dll $(SDL3DIR)/addons/sdl3mix.dll .
 
 $(TARGET): $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS) src/sdlzomb.def

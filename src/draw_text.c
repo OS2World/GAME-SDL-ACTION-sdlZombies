@@ -183,45 +183,45 @@ int Sdl_GetString(char * msg, char * str, int maxchar, int enbl_letter)
 
 	while(done == SDL_EVT_NULL)
 	{
-		while ( SDL_PollEvent( &event ) )
+		while ( Sdl_PollEvent( &event ) )
 		{
 			switch( event.type )
 			{
-				case SDL_QUIT : done = SDL_EVT_EXIT; break;
+				case SDL_EVENT_QUIT : done = SDL_EVT_EXIT; break;
 
-				case SDL_KEYDOWN :
-					if (event.key.keysym.sym == key_quit) done = SDL_EVT_QUIT;
+				case SDL_EVENT_KEY_DOWN :
+					if (event.key.key == key_quit) done = SDL_EVT_QUIT;
 
-					if (event.key.keysym.sym == SDLK_RETURN ||
-						event.key.keysym.sym == SDLK_KP_ENTER) 
+					if (event.key.key == SDLK_RETURN ||
+						event.key.key == SDLK_KP_ENTER) 
 						done = SDL_EVT_VALID;
 
-					if (event.key.keysym.sym >= SDLK_a &&
-						event.key.keysym.sym <= SDLK_z &&
+					if (event.key.key >= SDLK_A &&
+						event.key.key <= SDLK_Z &&
 						enbl_letter == 1 &&
 						strlen(strbis) < maxchar)
 					{
-						strbis[ strlen(strbis) - 1 ] = event.key.keysym.sym;
+						strbis[ strlen(strbis) - 1 ] = event.key.key;
 						strcat(strbis, "i");
 					}
-					if (event.key.keysym.sym >= SDLK_KP_0 &&
-						event.key.keysym.sym <= SDLK_KP_9 &&
+					if (event.key.key >= SDLK_KP_0 &&
+						event.key.key <= SDLK_KP_9 &&
 						strlen(strbis) < maxchar)
 					{
 						strbis[ strlen(strbis) - 1 ] = '0' +
-							event.key.keysym.sym - SDLK_KP_0;
+							event.key.key - SDLK_KP_0;
 						strcat(strbis, "i");
 					}
-					if (event.key.keysym.sym == SDLK_SPACE &&
+					if (event.key.key == SDLK_SPACE &&
 						strlen(strbis) < maxchar)
 					{
 						strbis[ strlen(strbis) - 1 ] = ' ';
 						strcat(strbis, "i");
 					}
 
-					if ((event.key.keysym.sym == SDLK_LEFT ||
-						event.key.keysym.sym == SDLK_BACKSPACE ||
-						event.key.keysym.sym == SDLK_DELETE) &&
+					if ((event.key.key == SDLK_LEFT ||
+						event.key.key == SDLK_BACKSPACE ||
+						event.key.key == SDLK_DELETE) &&
 						strlen(strbis) > 1)
 					{
 						strbis[ strlen(strbis) - 2 ] = 0;

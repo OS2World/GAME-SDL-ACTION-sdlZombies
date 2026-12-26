@@ -30,7 +30,7 @@ SdlScreen_t* Sdl_Init(int argc, char **argv)
     SdlScreen_t *screen;
     Uint32 win_flags = 0;
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         fprintf(stderr, "Couldn't initialize SDL: %s\n", SDL_GetError());
         exit(1);
     }
@@ -61,7 +61,7 @@ SdlScreen_t* Sdl_Init(int argc, char **argv)
     }
 
     if (fullscreen)
-        win_flags = SDL_WINDOW_FULLSCREEN_DESKTOP;
+        win_flags = SDL_WINDOW_FULLSCREEN;
 
     screen = (SdlScreen_t*)malloc(sizeof(SdlScreen_t));
     if (!screen) {
@@ -70,21 +70,15 @@ SdlScreen_t* Sdl_Init(int argc, char **argv)
     }
 
     /* Window is 1.5× the logical game size; renderer scales to fill it */
-    screen->window = SDL_CreateWindow("SdlZombies",
-        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-        MAXX * 3 / 2, MAXY * 3 / 2, win_flags);
+    screen->window = CompatCreateWindow("SdlZombies",
+        MAXX * 3 / 2, MAXY * 3 / 2, 0, win_flags);
     if (!screen->window) {
         fprintf(stderr, "Couldn't create window: %s\n", SDL_GetError());
         free(screen);
         exit(2);
     }
 
-    screen->renderer = SDL_CreateRenderer(screen->window, -1,
-        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
-    if (!screen->renderer) {
-        /* Fall back to software renderer */
-        screen->renderer = SDL_CreateRenderer(screen->window, -1, 0);
-    }
+    screen->renderer = CompatCreateRenderer(screen->window);
     if (!screen->renderer) {
         fprintf(stderr, "Couldn't create renderer: %s\n", SDL_GetError());
         SDL_DestroyWindow(screen->window);
@@ -93,11 +87,10 @@ SdlScreen_t* Sdl_Init(int argc, char **argv)
     }
 
     /* All game logic targets MAXX×MAXY; renderer scales to the larger window */
-    SDL_RenderSetLogicalSize(screen->renderer, MAXX, MAXY);
+    SDL_SetRenderLogicalPresentation(screen->renderer, MAXX, MAXY, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 
     /* Virtual 640x480 drawing surface — all game blits go here */
-    screen->vscreen = SDL_CreateRGBSurface(0, MAXX, MAXY, 32,
-        0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
+    screen->vscreen = SDL_CreateSurface(MAXX, MAXY, SDL_PIXELFORMAT_ARGB8888);
     if (!screen->vscreen) {
         fprintf(stderr, "Couldn't create vscreen: %s\n", SDL_GetError());
         SDL_DestroyRenderer(screen->renderer);
@@ -114,7 +107,7 @@ SdlScreen_t* Sdl_Init(int argc, char **argv)
     SDL_RenderPresent(screen->renderer);
 
 #ifndef NOSOUND
-    if (Mix_OpenAudio(22050, AUDIO_S16SYS, 2, 4096) < 0)
+    if (Mix_OpenAudio(22050, SDL_AUDIO_S16, 2, 4096) < 0)
         fprintf(stderr, "Warning: couldn't open audio: %s\n", SDL_GetError());
 #endif
 
@@ -126,7 +119,7 @@ void Sdl_Close(SdlScreen_t *screen)
 {
     if (screen) {
         if (screen->vscreen)
-            SDL_FreeSurface(screen->vscreen);
+            SDL_DestroySurface(screen->vscreen);
         SDL_DestroyRenderer(screen->renderer);
         SDL_DestroyWindow(screen->window);
         free(screen);
@@ -147,7 +140,7 @@ void Sdl_Flip(SdlScreen_t *screen)
 
     tex = SDL_CreateTextureFromSurface(screen->renderer, screen->vscreen);
     if (tex) {
-        SDL_RenderCopy(screen->renderer, tex, NULL, NULL);
+        SDL_RenderTexture(screen->renderer, tex, NULL, NULL);
         SDL_RenderPresent(screen->renderer);
         SDL_DestroyTexture(tex);
     }
@@ -158,7 +151,7 @@ void Sdl_SwapFullScreen(SdlScreen_t *screen)
 {
     fullscreen = !fullscreen;
     SDL_SetWindowFullscreen(screen->window,
-        fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        fullscreen != 0);
 }
 
 
@@ -169,10 +162,10 @@ void Sdl_WaitNoEvent(void)
 
     do {
         done = 0;
-        while (SDL_PollEvent(&event)) {
+        while (Sdl_PollEvent(&event)) {
             switch (event.type) {
-                case SDL_KEYDOWN:         done = 1; break;
-                case SDL_MOUSEBUTTONDOWN: done = 1; break;
+                case SDL_EVENT_KEY_DOWN:         done = 1; break;
+                case SDL_EVENT_MOUSE_BUTTON_DOWN: done = 1; break;
             }
         }
     } while (done == 1);
@@ -185,18 +178,18 @@ int Sdl_Pause(void)
     SDL_Event event;
 
     while (done == SDL_EVT_NULL) {
-        while (SDL_PollEvent(&event)) {
+        while (Sdl_PollEvent(&event)) {
             switch (event.type) {
-                case SDL_QUIT:
+                case SDL_EVENT_QUIT:
                     done = SDL_EVT_EXIT;
                     break;
-                case SDL_KEYDOWN:
+                case SDL_EVENT_KEY_DOWN:
                     if (Sdl_HandleGlobalKey(screen, &event.key)) break;
                     done = SDL_EVT_VALID;
-                    if (event.key.keysym.sym == key_quit)
+                    if (event.key.key == key_quit)
                         done = SDL_EVT_QUIT;
                     break;
-                case SDL_MOUSEBUTTONUP:
+                case SDL_EVENT_MOUSE_BUTTON_UP:
                     done = SDL_EVT_VALID;
                     break;
             }
@@ -213,8 +206,8 @@ void Sdl_PutPixel(SdlScreen_t *screen, int x, int y,
         Uint8 red, Uint8 green, Uint8 blue)
 {
     SDL_Rect rect = { x, y, 1, 1 };
-    SDL_FillRect(screen->vscreen, &rect,
-        SDL_MapRGB(screen->vscreen->format, red, green, blue));
+    SDL_FillSurfaceRect(screen->vscreen, &rect,
+        SDL_MapSurfaceRGB(screen->vscreen, red, green, blue));
 }
 
 
@@ -238,7 +231,7 @@ int Sdl_XYOnRect(int x, int y, SDL_Rect *rect)
 
 int Sdl_HandleGlobalKey(SdlScreen_t *screen, SDL_KeyboardEvent *key)
 {
-    if (key->keysym.sym == SDLK_RETURN && (key->keysym.mod & KMOD_ALT)) {
+    if (key->key == SDLK_RETURN && (key->mod & SDL_KMOD_ALT)) {
         Sdl_SwapFullScreen(screen);
         return 1;
     }
@@ -248,11 +241,9 @@ int Sdl_HandleGlobalKey(SdlScreen_t *screen, SDL_KeyboardEvent *key)
 
 void Sdl_WarpMouse(SdlScreen_t *screen, int x, int y)
 {
-    int win_w, win_h;
-    SDL_GetWindowSize(screen->window, &win_w, &win_h);
-    SDL_WarpMouseInWindow(screen->window,
-        x * win_w / screen->width,
-        y * win_h / screen->height);
+    float wx, wy;
+    SDL_RenderCoordinatesToWindow(screen->renderer, (float)x, (float)y, &wx, &wy);
+    SDL_WarpMouseInWindow(screen->window, wx, wy);
 }
 
 
@@ -276,4 +267,22 @@ void InitRandom(void)
 int Random(int rmin, int rmax)
 {
     return rmin + (int)(1.0 * (rmax - rmin + 1) * rand() / (RAND_MAX + 1.0));
+}
+
+/* SDL_PollEvent with mouse positions in the game's 640x480 coordinates */
+bool Sdl_PollEvent(SDL_Event *event)
+{
+    bool got = SDL_PollEvent(event);
+    if (got)
+        SDL_ConvertEventToRenderCoordinates(screen->renderer, event);
+    return got;
+}
+
+void Sdl_GetMouseState(int *x, int *y)
+{
+    float wx, wy;
+    SDL_GetMouseState(&wx, &wy);
+    SDL_RenderCoordinatesFromWindow(screen->renderer, wx, wy, &wx, &wy);
+    *x = (int)wx;
+    *y = (int)wy;
 }

@@ -103,11 +103,11 @@ int RunLevel(Option_t * opt)
 	/* hide mouse cursor if in keyboard mode */
 	switch(use_keyboard)
 	{
-		case 0 : SDL_ShowCursor(1);
+		case 0 : SDL_ShowCursor();
 			Sdl_WarpMouse(screen,
 				penguin.x - coord_rect.x, penguin.y - coord_rect.y);
 		break;
-		case 1 : SDL_ShowCursor(0); break;
+		case 1 : SDL_HideCursor(); break;
 	}
 
 	/* main loop */
@@ -164,12 +164,12 @@ int RunLevel(Option_t * opt)
 		SDL_Delay(opt->game_speed);
 	}
 
-	SDL_FreeSurface(background);
+	SDL_DestroySurface(background);
 
 	if (zombies != NULL) free(zombies);
 	if (hole != NULL) free(hole);
 
-	SDL_ShowCursor(1);
+	SDL_ShowCursor();
 
 	return done;
 }
@@ -182,8 +182,7 @@ static SDL_Surface * InitBackground(int bgnd_w, int bgnd_h)
 	SDL_Surface * background;
 	SDL_Surface * img;
 
-	background = SDL_CreateRGBSurface(0,
-		bgnd_w, bgnd_h, screen->vscreen->format->BitsPerPixel, 0,0,0,0);
+	background = SDL_CreateSurface(bgnd_w, bgnd_h, SDL_PIXELFORMAT_XRGB8888);
 	if (background == NULL) ComplainAndExit("Allocation Background");
 
 	img = images[ Random(IMG_BACK_1, IMG_BACK_10) ];
@@ -263,53 +262,53 @@ static int AnalyseMainEvent(SDL_Rect * coord_rect, Penguin_t * penguin,
 	SDL_Event event;
 	int done = SDL_EVT_NULL;
 	
-	while ( SDL_PollEvent( &event ) )
+	while ( Sdl_PollEvent( &event ) )
 	{
 		switch( event.type )
 		{
-			case SDL_QUIT : done = SDL_EVT_EXIT; break;
+			case SDL_EVENT_QUIT : done = SDL_EVT_EXIT; break;
 
-			case SDL_MOUSEMOTION :
+			case SDL_EVENT_MOUSE_MOTION :
 				if (use_keyboard == 1)
 				{
-					use_keyboard = 0; SDL_ShowCursor(1);
+					use_keyboard = 0; SDL_ShowCursor();
 					Sdl_WarpMouse(screen,
 						penguin->x - coord_rect->x,
 						penguin->y - coord_rect->y);
 				}
 			break;
 
-			case SDL_MOUSEBUTTONDOWN : use_map += 1;
+			case SDL_EVENT_MOUSE_BUTTON_DOWN : use_map += 1;
 				if (use_map > 3) use_map = 0;
 				PlaySound(SND_MENU_VAL);
 			break;
 
-			case SDL_KEYDOWN :
+			case SDL_EVENT_KEY_DOWN :
 				if (Sdl_HandleGlobalKey(screen, &event.key)) break;
-				if (event.key.keysym.sym == key_quit) done = SDL_EVT_QUIT;
-				if (event.key.keysym.sym == SDLK_k) {
+				if (event.key.key == key_quit) done = SDL_EVT_QUIT;
+				if (event.key.key == SDLK_K) {
 					switch(use_keyboard)
 					{
-						case 0 : use_keyboard = 1; SDL_ShowCursor(0); break;
-						case 1 : use_keyboard = 0; SDL_ShowCursor(1);
+						case 0 : use_keyboard = 1; SDL_HideCursor(); break;
+						case 1 : use_keyboard = 0; SDL_ShowCursor();
 							Sdl_WarpMouse(screen,
 								penguin->x - coord_rect->x,
 								penguin->y - coord_rect->y);
 						break;
 					}
 				}
-				if (event.key.keysym.sym == SDLK_m ||
-					event.key.keysym.sym == SDLK_KP_5 ||
-					event.key.keysym.sym == SDLK_RCTRL ||
-					event.key.keysym.sym == SDLK_LCTRL) 
+				if (event.key.key == SDLK_M ||
+					event.key.key == SDLK_KP_5 ||
+					event.key.key == SDLK_RCTRL ||
+					event.key.key == SDLK_LCTRL) 
 				{ 
 					use_map += 1; 
 					if (use_map > 3) use_map = 0;
 					PlaySound(SND_MENU_VAL);
 				}
-				if (event.key.keysym.sym == SDLK_s || 
-					event.key.keysym.sym == SDLK_LSHIFT || 
-					event.key.keysym.sym == SDLK_RSHIFT) 
+				if (event.key.key == SDLK_S || 
+					event.key.key == SDLK_LSHIFT || 
+					event.key.key == SDLK_RSHIFT) 
 				{
 					sound_volume += 1;
 					if (sound_volume > 3) sound_volume = 0;
@@ -317,26 +316,26 @@ static int AnalyseMainEvent(SDL_Rect * coord_rect, Penguin_t * penguin,
 					PlaySound(SND_MENU_VAL);
 				}
 
-				if (event.key.keysym.sym == SDLK_DOWN || 
-						event.key.keysym.sym == SDLK_UP || 
-						event.key.keysym.sym == SDLK_RIGHT || 
-						event.key.keysym.sym == SDLK_LEFT ||
-						event.key.keysym.sym == SDLK_KP_6 ||
-						event.key.keysym.sym == SDLK_KP_4 ||
-						event.key.keysym.sym == SDLK_KP_2 ||
-						event.key.keysym.sym == SDLK_KP_8)
+				if (event.key.key == SDLK_DOWN || 
+						event.key.key == SDLK_UP || 
+						event.key.key == SDLK_RIGHT || 
+						event.key.key == SDLK_LEFT ||
+						event.key.key == SDLK_KP_6 ||
+						event.key.key == SDLK_KP_4 ||
+						event.key.key == SDLK_KP_2 ||
+						event.key.key == SDLK_KP_8)
 				{
-					use_keyboard = 1; SDL_ShowCursor(0);
+					use_keyboard = 1; SDL_HideCursor();
 				}
 
-				if (event.key.keysym.sym == SDLK_f)
+				if (event.key.key == SDLK_F)
 				{
 					fullscreen = 1 - fullscreen;
 					Sdl_SwapFullScreen(screen);
 				}
 
-				if (event.key.keysym.sym == SDLK_p ||
-					event.key.keysym.sym == SDLK_SPACE)
+				if (event.key.key == SDLK_P ||
+					event.key.key == SDLK_SPACE)
 				{
 					if (Sdl_Pause() == SDL_EVT_EXIT) done = SDL_EVT_EXIT;
 				}
@@ -351,7 +350,7 @@ static int AnalyseMainEvent(SDL_Rect * coord_rect, Penguin_t * penguin,
 
 static void AnalyseKeyBoard(Penguin_t *penguin)
 {
-	const Uint8 *keystate;
+	const bool *keystate;
 
 	keystate = SDL_GetKeyboardState(NULL);
 
@@ -377,7 +376,7 @@ static void MoveWithMouse(Penguin_t * penguin, SDL_Rect * coord_rect)
 {
 	int xm, ym;
 
-	SDL_GetMouseState(&xm, &ym);
+	Sdl_GetMouseState(&xm, &ym);
 	xm += coord_rect->x; ym+= coord_rect->y;
 
 	penguin->dx = 0; penguin->dy = 0; penguin->mv = 0;

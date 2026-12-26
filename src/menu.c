@@ -53,7 +53,7 @@ void CloseMenu(Menu_t * menu)
 		for(i = 0; i < menu->nb_item; i++)
 		{
 			if (menu->item[i].background != NULL)
-				SDL_FreeSurface( menu->item[i].background );
+				SDL_DestroySurface( menu->item[i].background );
 		}
 	
 		free( menu->item );
@@ -77,12 +77,10 @@ void SetMenuItem(Menu_t * menu, int num, SDL_Surface * pimage,
 	menu->item[num].pos.h = pimage->h;
 
 	if (menu->item[num].background != NULL)
-		SDL_FreeSurface(menu->item[num].background);
+		SDL_DestroySurface(menu->item[num].background);
 
 	menu->item[num].background =
-		SDL_CreateRGBSurface(0,
-			pimage->w, pimage->h, menu->screen->format->BitsPerPixel,
-			0, 0, 0, 0);
+		SDL_CreateSurface(pimage->w, pimage->h, SDL_PIXELFORMAT_XRGB8888);
 	if (menu->item[num].background == NULL) 
 		ComplainAndExit("Allocation Background for Item");
 }
@@ -168,13 +166,13 @@ int ActiveMenu(Menu_t * menu)
 
 	while(done == SDL_EVT_NULL)
 	{
-		while ( SDL_PollEvent( &event ) )
+		while ( Sdl_PollEvent( &event ) )
 		{
 			switch( event.type )
 			{
-				case SDL_QUIT : done = SDL_EVT_EXIT; break;
+				case SDL_EVENT_QUIT : done = SDL_EVT_EXIT; break;
 
-				case SDL_MOUSEMOTION :
+				case SDL_EVENT_MOUSE_MOTION :
 					for(i = 0; i < menu->nb_item; i++)
 					{
 						if (i != menu->cur &&
@@ -189,29 +187,29 @@ int ActiveMenu(Menu_t * menu)
 					}
 				break;
 
-				case SDL_KEYDOWN :
+				case SDL_EVENT_KEY_DOWN :
 					if (Sdl_HandleGlobalKey(screen, &event.key)) break;
-					if (event.key.keysym.sym == key_quit) {
+					if (event.key.key == key_quit) {
 						done = SDL_EVT_QUIT;
 						PlaySound(SND_MENU_VAL);
 					}
 
-					if (event.key.keysym.sym == SDLK_DOWN ||
-						event.key.keysym.sym == SDLK_KP_2)
+					if (event.key.key == SDLK_DOWN ||
+						event.key.key == SDLK_KP_2)
 						IncrCurSelMenu(menu);
-					if (event.key.keysym.sym == SDLK_UP ||
-						event.key.keysym.sym == SDLK_KP_8) 
+					if (event.key.key == SDLK_UP ||
+						event.key.key == SDLK_KP_8) 
 						DecrCurSelMenu(menu); 
 
-					if (event.key.keysym.sym == SDLK_RETURN ||
-						event.key.keysym.sym == SDLK_KP_ENTER) {
+					if (event.key.key == SDLK_RETURN ||
+						event.key.key == SDLK_KP_ENTER) {
 						menu->type_valid = MENU_KEYBOARD;
 						done = SDL_EVT_VALID;
 						PlaySound(SND_MENU_VAL);
 					}
 				break;
 
-				case SDL_MOUSEBUTTONUP : done = SDL_EVT_VALID;
+				case SDL_EVENT_MOUSE_BUTTON_UP : done = SDL_EVT_VALID;
 					menu->type_valid = MENU_MOUSE;
 					PlaySound(SND_MENU_VAL);
 				break;

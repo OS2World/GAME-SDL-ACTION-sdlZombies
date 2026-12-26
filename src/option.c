@@ -433,39 +433,39 @@ int MenuSetOptions(Option_t * opt_beg, Option_t * opt_end)
 
 	while(done == SDL_EVT_NULL)
 	{
-		while ( SDL_PollEvent( &event ) )
+		while ( Sdl_PollEvent( &event ) )
 		{
 			switch( event.type )
 			{
-				case SDL_QUIT : done = SDL_EVT_EXIT; break;
+				case SDL_EVENT_QUIT : done = SDL_EVT_EXIT; break;
 
-				case SDL_KEYDOWN :
-					if (event.key.keysym.sym == key_quit) {
+				case SDL_EVENT_KEY_DOWN :
+					if (event.key.key == key_quit) {
 						done = SDL_EVT_QUIT;
 						PlaySound(SND_MENU_VAL);
 					}
 
-					if (event.key.keysym.sym == SDLK_DOWN ||
-						event.key.keysym.sym == SDLK_KP_2) {
+					if (event.key.key == SDLK_DOWN ||
+						event.key.key == SDLK_KP_2) {
 						PlaySound(SND_MENU);
 						cur += 1; if (cur == 4) cur += 1;
 						if (cur > nb_option) cur = 0;
 					}
-					if (event.key.keysym.sym == SDLK_UP ||
-						event.key.keysym.sym == SDLK_KP_8) {
+					if (event.key.key == SDLK_UP ||
+						event.key.key == SDLK_KP_8) {
 						PlaySound(SND_MENU);
 						cur -= 1; if (cur == 4) cur -= 1;
 						if (cur < 0) cur = nb_option;
 					}
 
-					if (event.key.keysym.sym == SDLK_RETURN ||
-						event.key.keysym.sym == SDLK_KP_ENTER) {
+					if (event.key.key == SDLK_RETURN ||
+						event.key.key == SDLK_KP_ENTER) {
 						PlaySound(SND_MENU_VAL);
 						done = ValidMenuOption(opt_beg, opt_end, cur);
 					}
 				break;
 
-				case SDL_MOUSEMOTION :
+				case SDL_EVENT_MOUSE_MOTION :
 					lcur = cur;
 					cur = (event.motion.y - 55 + 10) / 30;
 					if (cur < 0) cur = 0;
@@ -473,7 +473,7 @@ int MenuSetOptions(Option_t * opt_beg, Option_t * opt_end)
 					if (cur != lcur) PlaySound(SND_MENU);
 				break;
 
-				case SDL_MOUSEBUTTONUP :
+				case SDL_EVENT_MOUSE_BUTTON_UP :
 					PlaySound(SND_MENU_VAL);
 					done = ValidMenuOption(opt_beg, opt_end, cur);
 				break;

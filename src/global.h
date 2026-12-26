@@ -20,7 +20,7 @@
 
 #include "sdl_util.h" /* Updated to include sdl_util.h instead of SDL.h directly */
 #ifndef NOSOUND
-#include <SDL2/SDL_mixer.h>
+#include "sdl3_mixer_compat.h"
 #endif
 
 extern void InitGlobalVar(void);

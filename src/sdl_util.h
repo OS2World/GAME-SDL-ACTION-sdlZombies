@@ -5,10 +5,15 @@
 #ifndef __SDLUTIL_H
 #define __SDLUTIL_H
 
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_image.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <SDL3/SDL.h>
+#include "sdl3_window_compat.h"
+#include "sdl3_render_compat.h"
+#include <SDL3_image/SDL_image.h>
 #ifndef NOSOUND
-#include <SDL2/SDL_mixer.h>
+#include "sdl3_mixer_compat.h"
 #endif
 
 #ifndef SRC_DIR
@@ -37,6 +42,8 @@ extern void Sdl_Close(SdlScreen_t *screen);
 extern void Sdl_Flip(SdlScreen_t *screen);
 extern void Sdl_SwapFullScreen(SdlScreen_t *screen);
 extern void Sdl_WaitNoEvent(void);
+extern bool Sdl_PollEvent(SDL_Event *event);
+extern void Sdl_GetMouseState(int *x, int *y);
 extern int  Sdl_Pause(void);
 
 extern void Sdl_PutPixel(SdlScreen_t *screen, int x, int y,
@@ -51,7 +58,7 @@ extern int  Sdl_XYOnRect(int x, int y, SDL_Rect *rect);
 /* Warp mouse to logical (game) coordinates, scaling to physical window size */
 extern void Sdl_WarpMouse(SdlScreen_t *screen, int x, int y);
 
-/* Call from every SDL_KEYDOWN handler: intercepts global shortcuts (Alt+Enter
+/* Call from every SDL_EVENT_KEY_DOWN handler: intercepts global shortcuts (Alt+Enter
    toggles fullscreen).  Returns 1 if the key was consumed, 0 otherwise. */
 extern int Sdl_HandleGlobalKey(SdlScreen_t *screen, SDL_KeyboardEvent *key);
 
