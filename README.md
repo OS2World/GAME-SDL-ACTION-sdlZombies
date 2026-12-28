@@ -1,5 +1,10 @@
 # SdlZombies
 
+## 1.0.0r5 (SDL3)
+
+* **Alt+Enter** switches between full screen and window.
+* Switching back to full screen no longer gets out of step with the saved setting.
+
 ## 1.0.0 Release 4 (SDL3)
 
 * This version uses SDL 3 instead of SDL 2. The DLLs it needs are in the release zip; the

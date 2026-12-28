@@ -149,9 +149,11 @@ void Sdl_Flip(SdlScreen_t *screen)
 
 void Sdl_SwapFullScreen(SdlScreen_t *screen)
 {
-    fullscreen = !fullscreen;
+    /* the window says what it is now; the saved flag can be out of step */
+    fullscreen = !(SDL_GetWindowFlags(screen->window) & SDL_WINDOW_FULLSCREEN);
     SDL_SetWindowFullscreen(screen->window,
         fullscreen != 0);
+    SDL_SyncWindow(screen->window);
 }
 
 
